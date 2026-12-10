@@ -60,7 +60,7 @@ def get_secret_key():
     return key
 
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder=".")
 app.config.update(
     SECRET_KEY=get_secret_key(),
     MAX_CONTENT_LENGTH=10 * 1024 * 1024,
