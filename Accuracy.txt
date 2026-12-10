@@ -1,0 +1,15 @@
+EduGuard - model accuracy report
+Trained at : 2026-12-09T20:38:40
+Data       : your CSV file (5,000 students)
+Best model : Random Forest
+Test accuracy: 71.07%
+Test weighted F1: 0.709
+Recall by outcome: Distinction 70.7%, Fail 71.4%, Pass 75.2%, Withdrawn 55.0%
+
+Validation results:
+  LightGBM                 accuracy 71.47%  weighted F1 0.713
+  XGBoost                  accuracy 71.20%  weighted F1 0.710
+  CatBoost                 accuracy 69.87%  weighted F1 0.698
+  Random Forest            accuracy 72.00%  weighted F1 0.718
+  Hist Gradient Boosting   accuracy 71.07%  weighted F1 0.708
+  MLP                      accuracy 72.27%  weighted F1 0.715

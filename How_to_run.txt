@@ -1,0 +1,68 @@
+EduGuard - how to run
+=====================
+
+1. Install Python 3.10 or newer, then open a terminal INSIDE the EduGuard folder
+   (the folder that contains app.py and train.py).
+
+2. (Recommended) create a virtual environment:
+       python -m venv venv
+       venv\Scripts\activate            (Windows)
+       source venv/bin/activate         (Mac / Linux)
+   Windows PowerShell may refuse to activate it. If so, run this once in the same window:
+       Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+3. Install the libraries:
+       pip install -r requirements.txt
+
+4. Train the model. Pick ONE:
+
+   A) Quick test with synthetic demo data (about 30 seconds, no download):
+          python train.py --demo
+
+   B) Your own data (for example a Kaggle student dataset):
+          - Make a CSV with one row per student and these columns:
+            the same column names as Test_Folder/sample_batch.csv (without student_id),
+            plus a final_result column with Distinction, Pass, Fail or Withdrawn.
+          - Save it as  dataset\students.csv  and run:
+                python train.py
+          - Or point to it directly:
+                python train.py --csv "C:\path\to\students.csv"
+
+   You can also skip this step and train later from the web app (Model page, admin only).
+
+5. Start the web app:
+       python app.py
+   Open  http://127.0.0.1:5000  in your browser.
+
+6. Sign in.
+   First run: username  admin   password  Admin@123
+   You are asked to choose a new password straight away.
+   Students can create their own account with "Create an account" on the sign-in page.
+
+7. Try the three roles (optional):
+       python manage.py seed-demo
+   creates  faculty.demo  and  student.demo  (password Demo@1234 for both).
+
+What each role can do
+---------------------
+Student : new prediction for themselves, own results, own history, PDF report, 14-day plan
+Faculty : everything a student can, plus batch CSV prediction, every student's history,
+          history export, analytics and the model page
+Admin   : everything above, plus user management, the audit log and training the model
+
+Useful commands
+---------------
+    python manage.py list-users
+    python manage.py create-user rao --role faculty --name "Dr. Rao"
+    python manage.py reset-password rao        (use this if an admin forgets the password)
+    python train.py --rebuild                   (re-read the CSV and retrain)
+
+Notes
+-----
+* Stop the app with Ctrl+C. Run it again with: python app.py
+* If you train from the command line while the app is running, restart the app
+  (training from the Model page needs no restart).
+* The first sign-in after "pip install" needs no internet. The page fonts come from
+  Google Fonts and fall back to system fonts when you are offline.
+* To let other computers on your network open the app: set HOST=0.0.0.0 first. Only do
+  this on a trusted network, and use a proper web server (not "python app.py") for real use.
