@@ -45,7 +45,7 @@
       <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu">{{ icon('menu') }}</button>
       <div class="crumbs">EduGuard / <b>{% block crumb %}{% endblock %}</b></div>
       <div class="top-actions">
-        <span class="pill pill-model {{ 'pill-ok' if model_ready else 'pill-warn' }}"><i></i>{% if model_ready %}{{ model_name }}{% if demo_model %} (demo data){% endif %}{% else %}No model trained{% endif %}</span>
+        <span class="pill pill-model {{ 'pill-ok' if model_ready else 'pill-warn' }}"><i></i>{% if model_ready %}{{ model_name }}{% if false %} (demo data){% endif %}{% else %}No model trained{% endif %}</span>
         <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch theme"><span class="t-moon">{{ icon('moon') }}</span><span class="t-sun" style="display:none">{{ icon('sun') }}</span></button>
       </div>
     </header>
