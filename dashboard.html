@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_components.html" import risk_badge, outcome, hbars %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Welcome back, {{ user.full_name.split()[0] }}</h1>
+    <p>Where students stand across every prediction made in EduGuard.</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('predict') }}">{{ icon('plus') }}New prediction</a>
+    <a class="btn btn-secondary" href="{{ url_for('batch') }}">{{ icon('upload') }}Upload a batch</a>
+  </div>
+</div>
+
+{% if d.total == 0 %}
+<div class="card">
+  <div class="empty">
+    <h3>No predictions yet</h3>
+    <p>Predict one student by hand, or upload a CSV to score a whole class at once.</p>
+    <a class="btn" href="{{ url_for('predict') }}">Make the first prediction</a>
+  </div>
+</div>
+{% else %}
+<section class="kpis">
+  <div class="kpi"><span>Predictions made</span><b class="num">{{ '{:,}'.format(d.total) }}</b><small>{{ d.week }} in the last 7 days</small></div>
+  <div class="kpi bad"><span>High-risk students</span><b class="num">{{ '{:,}'.format(d.risk.High) }}</b><small>{{ (100 * d.risk.High / d.total)|round|int }}% of all predictions</small></div>
+  <div class="kpi"><span>Average chance of success</span><b class="num">{{ (100 * d.avg_success)|round|int }}%</b><small>Pass or Distinction</small></div>
+  <div class="kpi"><span>Model accuracy</span><b class="num">{% if metrics %}{{ (100 * metrics.test.accuracy)|round(1) }}%{% else %}n/a{% endif %}</b><small>{% if metrics %}{{ metrics.best_model }}, on held-out data{% else %}Train a model first{% endif %}</small></div>
+</section>
+
+<div class="cols">
+  <div>
+    <section class="card">
+      <div class="card-head"><div><h2>Risk across all predictions</h2><p class="lead">Based on each student's chance of a Pass or Distinction.</p></div></div>
+      {% set R = 52 %}{% set C = 326.7 %}
+      <div class="donut-wrap">
+        <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Risk split: {{ d.risk.High }} high, {{ d.risk.Medium }} medium, {{ d.risk.Low }} low">
+          <circle cx="75" cy="75" r="{{ R }}" fill="none" stroke="var(--line)" stroke-width="20"/>
+          {% set ns = namespace(off=0) %}
+          {% for key, col in [('High','var(--bad)'),('Medium','#e2a02a'),('Low','var(--ok)')] %}
+            {% set len = C * d.risk[key] / d.total %}
+            {% if len > 0 %}<circle cx="75" cy="75" r="{{ R }}" fill="none" stroke="{{ col }}" stroke-width="20" stroke-dasharray="{{ len|round(2) }} {{ (C - len)|round(2) }}" stroke-dashoffset="{{ (-ns.off)|round(2) }}" transform="rotate(-90 75 75)"/>{% endif %}
+            {% set ns.off = ns.off + len %}
+          {% endfor %}
+          <text x="75" y="73" text-anchor="middle" font-size="24" font-weight="700" fill="var(--text)">{{ d.total }}</text>
+          <text x="75" y="92" text-anchor="middle" font-size="11" fill="var(--muted)">predictions</text>
+        </svg>
+      <div class="legend">
+        <span><i class="s-high"></i>High risk <b class="num">{{ d.risk.High }}</b></span>
+        <span><i class="s-medium"></i>Medium risk <b class="num">{{ d.risk.Medium }}</b></span>
+        <span><i class="s-low"></i>Low risk <b class="num">{{ d.risk.Low }}</b></span>
+      </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Predictions in the last 14 days</h2></div></div>
+      <div class="spark" role="img" aria-label="Predictions per day for the last 14 days">
+        {% for day in d.days %}<div title="{{ day.label }}: {{ day.n }}"><i class="{{ 'zero' if not day.n }}" style="height: {{ day.pct }}%"></i></div>{% endfor %}
+      </div>
+      <div class="spark-axis"><span>{{ d.days[0].label }}</span><span>{{ d.days[-1].label }}</span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Recent predictions</h2><a class="btn btn-secondary btn-sm" href="{{ url_for('history') }}">See all</a></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Student</th><th>Outcome</th><th>Risk</th><th class="r">Chance</th><th>By</th><th>When</th></tr></thead>
+          <tbody>
+          {% for r in d.recent %}
+            <tr>
+              <td><a class="row-link" href="{{ url_for('result', pid=r.id) }}">{{ r.student_label }}</a></td>
+              <td>{{ outcome(r.predicted) }}</td>
+              <td>{{ risk_badge(r.risk) }}</td>
+              <td class="r num">{{ (100 * r.success)|round|int }}%</td>
+              <td class="muted">{{ r.requester or '' }}</td>
+              <td class="muted">{{ r.created_at|nicedate }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card">
+      <div class="card-head"><div><h2>Needs attention</h2><p class="lead">Latest high-risk predictions.</p></div></div>
+      {% if d.attention %}
+      <ul class="attn">
+        {% for a in d.attention %}
+        <li><a href="{{ url_for('result', pid=a.id) }}"><span><b>{{ a.student_label }}</b><small>{{ a.predicted }}, {{ a.created_at|nicedate }}</small></span><span class="score num">{{ (100 * a.success)|round|int }}%</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No high-risk predictions so far.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Predicted outcomes</h2></div>
+      {{ hbars(d.outcomes) }}
+    </section>
+
+    {% if metrics %}
+    <section class="card">
+      <div class="card-head"><h2>Model</h2><a class="btn btn-secondary btn-sm" href="{{ url_for('model') }}">Details</a></div>
+      <table class="data kv"><tbody>
+        <tr><td>Algorithm</td><td>{{ metrics.best_model }}</td></tr>
+        <tr><td>Weighted F1</td><td class="num">{{ '%.3f'|format(metrics.test.f1_weighted) }}</td></tr>
+        <tr><td>Trained on</td><td>{{ 'Demo data' if metrics.trained_on == 'demo' else 'Your CSV' }}</td></tr>
+        <tr><td>Active accounts</td><td class="num">{{ d.users }}</td></tr>
+      </tbody></table>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

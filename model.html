@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_components.html" import csrf, hbars %}
+{% block title %}Model{% endblock %}
+{% block crumb %}Model{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Model</h1>
+    <p>How the prediction model was chosen, how well it performs, and what it relies on.</p>
+  </div>
+</div>
+
+{% if metrics %}
+<section class="kpis">
+  <div class="kpi"><span>Selected algorithm</span><b style="font-size:1.35rem">{{ metrics.best_model }}</b><small>Best of {{ metrics.models|length }} compared</small></div>
+  <div class="kpi"><span>Test accuracy</span><b class="num">{{ (100 * metrics.test.accuracy)|round(1) }}%</b><small>On students the model never saw</small></div>
+  <div class="kpi"><span>Weighted F1</span><b class="num">{{ '%.3f'|format(metrics.test.f1_weighted) }}</b><small>Balances precision and recall</small></div>
+  <div class="kpi"><span>Macro recall</span><b class="num">{{ (100 * metrics.test.recall_macro)|round(1) }}%</b><small>Average over the four outcomes</small></div>
+</section>
+<p class="muted small" style="margin-top:-.2rem">Trained {{ metrics.trained_at.replace('T', ' ')|nicedate }} on {{ '{:,}'.format(metrics.n_students) }} students of {{ 'synthetic demo data' if metrics.trained_on == 'demo' else 'your own CSV file' }}.</p>
+
+<section class="card">
+  <div class="card-head"><div><h2>Algorithm comparison</h2><p class="lead">Scored on a validation split. The best weighted F1 wins and is then checked once on the test split.</p></div></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Algorithm</th><th>Accuracy</th><th>Weighted F1</th><th class="r">Macro recall</th><th class="r">Training time</th></tr></thead>
+      <tbody>
+      {% for name, r in metrics.models.items() %}
+        <tr {{ 'class=selected' if name == metrics.best_model }}>
+          <td><b>{{ name }}</b>{% if name == metrics.best_model %} <span class="badge badge-pink">selected</span>{% endif %}</td>
+          <td><div class="bar-cell"><div class="track pink"><i style="width: {{ (100 * r.val.accuracy)|round(1) }}%"></i></div><span class="num">{{ (100 * r.val.accuracy)|round(1) }}%</span></div></td>
+          <td class="num">{{ '%.3f'|format(r.val.f1_weighted) }}</td>
+          <td class="r num">{{ (100 * r.val.recall_macro)|round(1) }}%</td>
+          <td class="r num muted">{{ r.seconds }} s</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if metrics.skipped %}<p class="muted small" style="margin:.8rem 0 0">Not installed on this computer, so not compared: {{ metrics.skipped|join(', ') }}. Run <code>pip install -r requirements.txt</code> to include them.</p>{% endif %}
+</section>
+
+<div class="cols-2">
+  <section class="card">
+    <div class="card-head"><div><h2>Where the model goes wrong</h2><p class="lead">Each row is what students actually got. Each cell shows how many were predicted as that column.</p></div></div>
+    {% set labels = metrics.confusion.labels %}
+    <div class="matrix" style="grid-template-columns: 96px repeat({{ labels|length }}, 1fr)">
+      <div class="h"></div>
+      {% for l in labels %}<div class="h">Predicted {{ l }}</div>{% endfor %}
+      {% for i in range(labels|length) %}
+        <div class="h rowh">Actually {{ labels[i] }}</div>
+        {% for j in range(labels|length) %}
+          {% set frac = metrics.confusion.normalized[i][j] %}
+          <div class="cell {{ 'diag' if i == j }}" style="--v: {{ frac }}"><b>{{ metrics.confusion.counts[i][j] }}</b><small>{{ (100 * frac)|round|int }}%</small></div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+    <p class="axis-note">Green cells are correct predictions. Percentages are shares of each actual outcome.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>What the model relies on</h2><p class="lead">How much accuracy drops when a factor is scrambled. Longer bar, more important.</p></div></div>
+    {% if metrics.importance %}
+      {% set items = [] %}
+      {% for row in metrics.importance[:10] %}{% if items.append({'label': row.label, 'value': row.value}) %}{% endif %}{% endfor %}
+      {{ hbars(items, '{:.3f}') }}
+    {% else %}
+      <p class="muted">Not available for this model.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><div><h2>Performance for each outcome</h2><p class="lead">Held-out test set.</p></div></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Outcome</th><th class="r">Precision</th><th class="r">Recall</th><th class="r">F1-score</th><th class="r">Students</th></tr></thead>
+      <tbody>
+      {% for cls in metrics.classes %}
+        {% set r = metrics.test.report[cls] %}
+        <tr><td><b>{{ cls }}</b></td><td class="r num">{{ (100 * r.precision)|round(1) }}%</td><td class="r num">{{ (100 * r.recall)|round(1) }}%</td><td class="r num">{{ (100 * r['f1-score'])|round(1) }}%</td><td class="r num">{{ r.support|int }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small" style="margin:.8rem 0 0">Precision: of the students predicted as this outcome, how many really were. Recall: of the students who really got this outcome, how many the model found.</p>
+</section>
+{% else %}
+<section class="card"><div class="empty"><h3>No model trained yet</h3><p>{% if user.role == 'admin' %}Train one below to start making predictions.{% else %}Ask an administrator to train one.{% endif %}</p></div></section>
+{% endif %}
+
+{% if user.role == 'admin' %}
+<section class="card">
+  <div class="card-head"><div><h2>Train the model</h2><p class="lead">Rebuilds the dataset and compares the algorithms again. The new model goes live when training finishes.</p></div></div>
+  {% if train.running %}
+    <div class="train-box" id="train-box" data-running="1" data-url="{{ url_for('retrain_status') }}">
+      <p style="margin:0 0 .6rem"><span class="spinner"></span><b id="train-msg">Training on {{ 'demo data' if train.mode == 'demo' else 'your students.csv' }}. This can take a few minutes with real data.</b></p>
+      <pre id="train-log">{{ log_tail }}</pre>
+    </div>
+  {% else %}
+    {% if train.message %}
+      <div class="flash {{ 'flash-success' if train.ok else 'flash-error' }}" style="margin-bottom:1rem">{{ icon('check' if train.ok else 'alert') }}<div>{{ train.message }}</div></div>
+    {% endif %}
+    <div class="actions">
+      <form method="post" action="{{ url_for('retrain') }}" data-confirm="Train on synthetic demo data? Predictions will then reflect fake students.">
+        {{ csrf() }}<input type="hidden" name="mode" value="demo">
+        <button class="btn btn-secondary" type="submit">{{ icon('refresh') }}Train on demo data</button>
+      </form>
+      <form method="post" action="{{ url_for('retrain') }}">
+        {{ csrf() }}<input type="hidden" name="mode" value="csv">
+        <button class="btn" type="submit" {{ 'disabled' if not csv_ready }}>{{ icon('refresh') }}Train on my students.csv</button>
+      </form>
+    </div>
+    {% if not csv_ready %}<p class="muted small" style="margin:.8rem 0 0">To train on real data, put your <code>students.csv</code> in the <code>dataset</code> folder first (get the column names from the Batch page template, plus a <code>final_result</code> column).</p>{% endif %}
+    {% if log_tail %}<details style="margin-top:1rem"><summary>Last training log</summary><pre style="margin-top:.6rem">{{ log_tail }}</pre></details>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

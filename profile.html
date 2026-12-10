@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_components.html" import csrf %}
+{% block title %}Profile{% endblock %}
+{% block crumb %}Profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Your profile</h1><p>Your account details and password.</p></div>
+</div>
+
+{% if user.must_change_password %}
+<div class="notice">{{ icon('lock') }}<div><b>Choose a new password to continue.</b> The one you signed in with was set by an administrator or is the first-run default.</div></div>
+{% endif %}
+
+<div class="cols-2">
+  <section class="card">
+    <div class="card-head"><h2>Account</h2></div>
+    <table class="data kv" style="margin-bottom:1rem"><tbody>
+      <tr><td>Username</td><td>{{ user.username }}</td></tr>
+      <tr><td>Role</td><td><span class="badge badge-pink">{{ user.role }}</span></td></tr>
+      <tr><td>Member since</td><td>{{ user.created_at|nicedate(False) }}</td></tr>
+      <tr><td>Last sign-in</td><td>{{ user.last_login|nicedate or 'This is your first' }}</td></tr>
+      <tr><td>Predictions made</td><td class="num">{{ n_predictions }}</td></tr>
+    </tbody></table>
+    <form method="post" action="{{ url_for('profile_update') }}" data-lock>
+      {{ csrf() }}
+      <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" value="{{ user.full_name }}" maxlength="60" required></div>
+      <div class="field"><label for="email">Email <span class="muted">(optional)</span></label><input id="email" type="email" name="email" value="{{ user.email or '' }}"></div>
+      <button class="btn" type="submit" data-busy="Saving&hellip;">Save profile</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Change password</h2></div>
+    <form method="post" action="{{ url_for('change_password') }}" data-lock>
+      {{ csrf() }}
+      <div class="field">
+        <label for="current">Current password</label>
+        <div class="input-wrap"><input id="current" type="password" name="current" autocomplete="current-password" required>
+        <button type="button" class="eye" data-toggle-password aria-label="Show password">{{ icon('eye') }}</button></div>
+      </div>
+      <div class="field">
+        <label for="new">New password</label>
+        <div class="input-wrap"><input id="new" type="password" name="new" autocomplete="new-password" data-strength="pw-strength" required>
+        <button type="button" class="eye" data-toggle-password aria-label="Show password">{{ icon('eye') }}</button></div>
+        <div class="strength" id="pw-strength"><i></i></div>
+        <span class="hint">At least 8 characters, with letters and numbers, and not containing your username.</span>
+      </div>
+      <div class="field"><label for="confirm">Repeat new password</label><input id="confirm" type="password" name="confirm" autocomplete="new-password" required></div>
+      <button class="btn" type="submit" data-busy="Changing&hellip;">Change password</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

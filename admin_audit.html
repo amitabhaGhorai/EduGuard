@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_components.html" import pager %}
+{% block title %}Audit log{% endblock %}
+{% block crumb %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p>Who signed in, who predicted for whom, and every account or model change. Entries can't be edited from the app.</p>
+  </div>
+</div>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ args.get('q', '') }}" placeholder="Search by username or detail" aria-label="Search the log">
+  <select name="action" aria-label="Action">
+    <option value="">Any action</option>
+    {% for a in actions %}<option {{ 'selected' if args.get('action') == a }}>{{ a }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-secondary" type="submit">{{ icon('search') }}Filter</button>
+  {% if args %}<a href="{{ url_for('admin_audit') }}">Clear</a>{% endif %}
+</form>
+
+<section class="card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th><th>IP address</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        {% set bad = r.action in ('login_failed', 'login_blocked', 'model_retrain_failed') %}
+        <tr>
+          <td class="muted" style="white-space:nowrap">{{ r.created_at|nicedate }}</td>
+          <td>{{ r.username or '' }}</td>
+          <td><span class="badge {{ 'badge-high' if bad else '' }}">{{ r.action }}</span></td>
+          <td>{{ r.detail or '' }}</td>
+          <td class="muted num">{{ r.ip or '' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small" style="margin:.8rem 0 0">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}{{ ' match these filters' if args }}.</p>
+  {{ pager('admin_audit', args, page, pages) }}
+  {% else %}
+  <div class="empty"><h3>No entries{{ ' match these filters' if args }}</h3></div>
+  {% endif %}
+</section>
+{% endblock %}

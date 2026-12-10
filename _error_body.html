@@ -1,0 +1,6 @@
+<div class="error-box">
+  <div class="code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  <p><a class="btn" href="{{ url_for('home') }}">{{ 'Back to dashboard' if user else 'Back to sign in' }}</a></p>
+</div>

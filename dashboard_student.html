@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_components.html" import risk_badge, outcome %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+{% block content %}
+{% set last = mine[0] if mine else None %}
+<div class="page-head">
+  <div>
+    <h1>Hello, {{ user.full_name.split()[0] }}</h1>
+    <p>Check how your course is going, see what is pulling your result down, and get a 14-day plan to improve it.</p>
+  </div>
+  <div class="actions"><a class="btn" href="{{ url_for('predict') }}">{{ icon('plus') }}New prediction</a></div>
+</div>
+
+{% if last %}
+<section class="result-hero risk-{{ last.risk|lower }}">
+  <div class="ring">
+    <svg width="148" height="148" viewBox="0 0 148 148" aria-hidden="true">
+      <circle class="ring-bg" cx="74" cy="74" r="62" fill="none" stroke-width="12"/>
+      <circle class="ring-fg" cx="74" cy="74" r="62" fill="none" stroke-width="12" stroke-dasharray="{{ (last.success * 389.56)|round(1) }} 400"/>
+    </svg>
+    <div class="ring-num"><b class="num">{{ (100 * last.success)|round|int }}%</b><span>chance of passing</span></div>
+  </div>
+  <div class="result-main">
+    <h1>Your latest result</h1>
+    <div class="meta">{{ last.created_at|nicedate }}</div>
+    <div class="result-line"><span class="big">{{ outcome(last.predicted) }}</span>{{ risk_badge(last.risk) }}</div>
+    <p class="why">{% if last.risk == 'Low' %}You are on track. Keep up the habits that got you here.{% elif last.risk == 'Medium' %}You could go either way. Small changes in the next two weeks will make a difference.{% else %}You need support now. Open the plan below and book a chat with your tutor.{% endif %}</p>
+  </div>
+  <div class="result-actions">
+    <a class="btn" href="{{ url_for('result', pid=last.id) }}">View my 14-day plan</a>
+    <a class="btn btn-secondary" href="{{ url_for('report', pid=last.id) }}" target="_blank" rel="noopener">{{ icon('file') }}PDF report</a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Your recent predictions</h2><a class="btn btn-secondary btn-sm" href="{{ url_for('history') }}">See all ({{ total }})</a></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>When</th><th>Outcome</th><th>Risk</th><th class="r">Chance</th><th></th></tr></thead>
+      <tbody>
+      {% for r in mine %}
+        <tr>
+          <td>{{ r.created_at|nicedate }}</td><td>{{ outcome(r.predicted) }}</td><td>{{ risk_badge(r.risk) }}</td>
+          <td class="r num">{{ (100 * r.success)|round|int }}%</td>
+          <td class="r"><a href="{{ url_for('result', pid=r.id) }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card">
+  <div class="empty">
+    <h3>You haven't made a prediction yet</h3>
+    <p>Enter your attendance, study habits and marks to see where you stand and what to do next.</p>
+    <a class="btn" href="{{ url_for('predict') }}">Make my first prediction</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

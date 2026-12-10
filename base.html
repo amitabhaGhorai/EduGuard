@@ -1,0 +1,65 @@
+{% from "_components.html" import flashes, csrf %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}EduGuard{% endblock %} - EduGuard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l11.5 4.2v9.2c0 7.3-5 12.4-11.5 14.6C9.500 27.800 4.500 22.700 4.500 15.400V6.200z' fill='%23e8529a'/%3E%3Cpath d='M10.500 16.500l4 4 7.500-8.500' stroke='%23fff' stroke-width='2.600' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <script>try{var t=localStorage.getItem('eg-theme');if(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches){t='dark'}if(t){document.documentElement.setAttribute('data-theme',t)}}catch(e){}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">{{ logo(30) }}<span>EduGuard</span></a>
+    <nav class="nav" aria-label="Main">
+      {% for section in nav %}
+        <div class="nav-section">{{ section.title }}</div>
+        {% for item in section['items'] %}
+          <a class="nav-item{{ ' active' if request.endpoint in item.match }}" href="{{ url_for(item.endpoint) }}"{% if request.endpoint in item.match %} aria-current="page"{% endif %}>{{ icon(item.icon) }}<span>{{ item.label }}</span></a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    {% if user %}
+    <div class="side-foot">
+      <a class="usercard" href="{{ url_for('profile') }}" title="Your profile">
+        <span class="avatar">{{ user.full_name|initials }}</span>
+        <span><b>{{ user.full_name }}</b><small>{{ user.role }}</small></span>
+      </a>
+      <form method="post" action="{{ url_for('logout') }}">
+        {{ csrf() }}
+        <button class="nav-item" type="submit">{{ icon('logout') }}<span>Sign out</span></button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu">{{ icon('menu') }}</button>
+      <div class="crumbs">EduGuard / <b>{% block crumb %}{% endblock %}</b></div>
+      <div class="top-actions">
+        <span class="pill pill-model {{ 'pill-ok' if model_ready else 'pill-warn' }}"><i></i>{% if model_ready %}{{ model_name }}{% if demo_model %} (demo data){% endif %}{% else %}No model trained{% endif %}</span>
+        <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch theme"><span class="t-moon">{{ icon('moon') }}</span><span class="t-sun" style="display:none">{{ icon('sun') }}</span></button>
+      </div>
+    </header>
+
+    <main id="main" class="content">
+      {{ flashes() }}
+      {% if demo_model %}
+      <div class="notice no-print">{{ icon('info') }}<div>This model was trained on <b>synthetic demo data</b>. The results show how EduGuard works, not how real students will perform. {% if user and user.role == 'admin' %}Train on your own students.csv from the <a href="{{ url_for('model') }}">Model</a> page.{% endif %}</div></div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="foot">EduGuard {{ version }}. Predictions support teachers and never replace human judgement.</footer>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

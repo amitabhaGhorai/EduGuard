@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_components.html" import risk_badge, outcome, pager %}
+{% set staff = user.role != 'student' %}
+{% block title %}{{ 'History' if staff else 'My predictions' }}{% endblock %}
+{% block crumb %}{{ 'History' if staff else 'My predictions' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ 'Prediction history' if staff else 'My predictions' }}</h1>
+    <p>{% if staff %}Every prediction made in EduGuard, newest first.{% else %}Your own predictions, newest first. Nobody else can open them except teaching staff.{% endif %}</p>
+  </div>
+  {% if staff %}<div class="actions"><a class="btn btn-secondary" href="{{ url_for('history_export', **args) }}">{{ icon('download') }}Export CSV</a></div>{% endif %}
+</div>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ args.get('q', '') }}" placeholder="Search by student name or ID" aria-label="Search by student">
+  <select name="risk" aria-label="Risk level">
+    <option value="">Any risk</option>
+    {% for r in ('High', 'Medium', 'Low') %}<option {{ 'selected' if args.get('risk') == r }}>{{ r }}</option>{% endfor %}
+  </select>
+  <select name="outcome" aria-label="Predicted outcome">
+    <option value="">Any outcome</option>
+    {% for o in ('Distinction', 'Pass', 'Fail', 'Withdrawn') %}<option {{ 'selected' if args.get('outcome') == o }}>{{ o }}</option>{% endfor %}
+  </select>
+  {% if staff %}
+  <select name="scope" aria-label="Whose predictions">
+    <option value="">Everyone's</option>
+    <option value="mine" {{ 'selected' if args.get('scope') == 'mine' }}>Only mine</option>
+  </select>
+  {% endif %}
+  <button class="btn btn-secondary" type="submit">{{ icon('search') }}Filter</button>
+  {% if args %}<a href="{{ url_for('history') }}">Clear</a>{% endif %}
+</form>
+
+<section class="card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Student</th><th>Outcome</th><th>Risk</th><th class="r">Chance</th>{% if staff %}<th>Requested by</th>{% endif %}<th>When</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><a class="row-link" href="{{ url_for('result', pid=r.id) }}">{{ r.student_label }}</a>{% if r.batch_id %} <span class="badge">batch</span>{% endif %}</td>
+          <td>{{ outcome(r.predicted) }}</td>
+          <td>{{ risk_badge(r.risk) }}</td>
+          <td class="r num">{{ (100 * r.success)|round|int }}%</td>
+          {% if staff %}<td class="muted">{{ r.requester or '' }}</td>{% endif %}
+          <td class="muted">{{ r.created_at|nicedate }}</td>
+          <td class="r"><a href="{{ url_for('report', pid=r.id) }}" target="_blank" rel="noopener">PDF</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small" style="margin:.8rem 0 0">{{ total }} prediction{{ '' if total == 1 else 's' }}{{ ' match these filters' if args }}.</p>
+  {{ pager('history', args, page, pages) }}
+  {% else %}
+  <div class="empty">
+    <h3>{{ 'No predictions match these filters' if args else 'No predictions yet' }}</h3>
+    <p>{{ 'Try removing a filter.' if args else 'Predictions you make will show up here.' }}</p>
+    {% if not args %}<a class="btn" href="{{ url_for('predict') }}">Make a prediction</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

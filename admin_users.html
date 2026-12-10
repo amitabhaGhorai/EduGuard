@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_components.html" import csrf %}
+{% block title %}Users{% endblock %}
+{% block crumb %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Users</h1>
+    <p>Students can register themselves. Create faculty and administrator accounts here.</p>
+  </div>
+</div>
+
+<div class="cols">
+  <section class="card">
+    <div class="card-head"><h2>{{ users|length }} account{{ '' if users|length == 1 else 's' }}</h2></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Person</th><th>Role</th><th>Status</th><th>Last sign-in</th><th class="r">Predictions</th><th></th></tr></thead>
+        <tbody>
+        {% for u in users %}
+          <tr>
+            <td><b>{{ u.full_name }}</b><br><span class="muted small">{{ u.username }}{% if u.email %} &middot; {{ u.email }}{% endif %}</span></td>
+            {% if u.id == user.id %}
+              <td><span class="badge badge-pink">{{ u.role }}</span></td>
+              <td><span class="badge badge-low">You</span></td>
+              <td class="muted">{{ u.last_login|nicedate or 'Never' }}</td>
+              <td class="r num">{{ u.n_pred }}</td>
+              <td></td>
+            {% else %}
+              <td colspan="1">
+                <form method="post" action="{{ url_for('admin_user_update', uid=u.id) }}" class="inline-form" id="uf-{{ u.id }}">
+                  {{ csrf() }}
+                  <select name="role" aria-label="Role for {{ u.full_name }}">
+                    {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == u.role }}>{{ r|capitalize }}</option>{% endfor %}
+                  </select>
+                </form>
+              </td>
+              <td><label class="check"><input type="checkbox" name="active" value="1" form="uf-{{ u.id }}" {{ 'checked' if u.active }}>{{ 'Active' if u.active else 'Disabled' }}</label></td>
+              <td class="muted">{{ u.last_login|nicedate or 'Never' }}</td>
+              <td class="r num">{{ u.n_pred }}</td>
+              <td class="r" style="white-space:nowrap">
+                <button class="btn btn-secondary btn-sm" type="submit" form="uf-{{ u.id }}">Save</button>
+                <form method="post" action="{{ url_for('admin_user_reset', uid=u.id) }}" style="display:inline" data-confirm="Reset the password for {{ u.full_name }}? Their old password stops working.">
+                  {{ csrf() }}<button class="btn btn-danger btn-sm" type="submit">Reset password</button>
+                </form>
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside>
+    <section class="card">
+      <div class="card-head"><div><h2>Add a user</h2><p class="lead">They must change the password at first sign-in.</p></div></div>
+      <form method="post" action="{{ url_for('admin_user_create') }}" data-lock>
+        {{ csrf() }}
+        <div class="field"><label for="nu-name">Full name</label><input id="nu-name" name="full_name" maxlength="60" required></div>
+        <div class="field"><label for="nu-user">Username</label><input id="nu-user" name="username" maxlength="30" autocapitalize="none" spellcheck="false" required></div>
+        <div class="field"><label for="nu-email">Email <span class="muted">(optional)</span></label><input id="nu-email" type="email" name="email"></div>
+        <div class="field">
+          <label for="nu-role">Role</label>
+          <select id="nu-role" name="role">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == 'faculty' }}>{{ r|capitalize }}</option>{% endfor %}</select>
+        </div>
+        <div class="field">
+          <label for="nu-pw">Temporary password</label>
+          <input id="nu-pw" name="password" autocomplete="off" placeholder="Leave empty to generate one">
+        </div>
+        <button class="btn btn-block" type="submit" data-busy="Adding&hellip;">{{ icon('plus') }}Add user</button>
+      </form>
+    </section>
+    <section class="card flat">
+      <h3 style="margin-bottom:.5rem">What each role can do</h3>
+      <p class="small" style="margin:0 0 .5rem"><b>Student:</b> predict for themselves and see only their own results.</p>
+      <p class="small" style="margin:0 0 .5rem"><b>Faculty:</b> also batch predictions, every student's history, analytics and the model page.</p>
+      <p class="small" style="margin:0"><b>Admin:</b> also users, the audit log and training the model.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

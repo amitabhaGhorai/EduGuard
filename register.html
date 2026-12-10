@@ -1,0 +1,38 @@
+{% extends "auth_base.html" %}
+{% from "_components.html" import csrf %}
+{% block title %}Create account{% endblock %}
+{% block auth %}
+<h2>Create your account</h2>
+<p>Student accounts only. Faculty and administrator accounts are created by an administrator.</p>
+<form method="post" data-lock>
+  {{ csrf() }}
+  <div class="field">
+    <label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" autocomplete="name" maxlength="60" required autofocus>
+  </div>
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" name="username" value="{{ form.get('username', '') }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required>
+    <span class="hint">3 to 30 characters: letters, numbers, dot, dash or underscore.</span>
+  </div>
+  <div class="field">
+    <label for="email">Email <span class="muted">(optional)</span></label>
+    <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" autocomplete="email">
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <input id="password" type="password" name="password" autocomplete="new-password" data-strength="pw-strength" required>
+      <button type="button" class="eye" data-toggle-password aria-label="Show password">{{ icon('eye') }}</button>
+    </div>
+    <div class="strength" id="pw-strength"><i></i></div>
+    <span class="hint">At least 8 characters, with letters and numbers.</span>
+  </div>
+  <div class="field">
+    <label for="confirm">Repeat password</label>
+    <input id="confirm" type="password" name="confirm" autocomplete="new-password" required>
+  </div>
+  <button class="btn btn-block" type="submit" data-busy="Creating&hellip;">Create account</button>
+</form>
+<p class="alt">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+{% endblock %}

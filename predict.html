@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_components.html" import csrf %}
+{% block title %}New prediction{% endblock %}
+{% block crumb %}New prediction{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>New prediction</h1>
+    <p>{% if user.role == 'student' %}Enter your own figures so far in the course.{% else %}Enter what is known about one student so far in the course.{% endif %} Every field is an everyday figure explained in plain words, and it works for students of any subject. The pre-filled values describe a typical student.</p>
+  </div>
+</div>
+
+{% if not model_ready %}
+<div class="notice">{{ icon('alert') }}<div>No model has been trained yet, so predictions are switched off. {% if user.role == 'admin' %}Open the <a href="{{ url_for('model') }}">Model</a> page to train one.{% else %}Ask an administrator to train one.{% endif %}</div></div>
+{% endif %}
+
+<form method="post" data-lock data-predict novalidate>
+  {{ csrf() }}
+  <div class="predict-layout">
+    <div class="predict-main">
+      <div class="examples no-print">
+        <span>Fill with an example:</span>
+        {% for name, vals in examples %}
+          <button class="btn btn-secondary btn-sm" type="button" data-fill='{{ vals|tojson }}'>{{ name }}</button>
+        {% endfor %}
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h2>{{ 'About this prediction' if user.role != 'student' else 'Predicting for' }}</h2></div>
+        {% if user.role == 'student' %}
+          <p class="muted" style="margin:0">{{ user.full_name }}. Your result is private to you and your teaching staff.</p>
+        {% else %}
+          <div class="field" style="max-width: 420px; margin-bottom: 0">
+            <label for="student_label">Student name or ID <span class="muted">(optional)</span></label>
+            <input id="student_label" name="student_label" maxlength="60" value="{{ form.get('student_label', '') }}" autocomplete="off">
+          </div>
+        {% endif %}
+      </section>
+
+      {% for group, feats in groups.items() %}
+      <section class="card form-section">
+        <div class="section-head">
+          <span class="section-icon">{{ icon(group_info[group].icon) }}</span>
+          <div><h2>{{ group }}</h2><p>{{ group_info[group].text }}</p></div>
+        </div>
+        <div class="form-grid">
+          {% for f in feats %}
+          <div class="field">
+            <label for="f-{{ f.name }}">{{ f.label }}</label>
+            {% if f.kind in ('choice', 'category') %}
+              {% set cur = form.get(f.name, f.default)|string %}
+              <select id="f-{{ f.name }}" name="{{ f.name }}">
+                {% for val, text in f.choices %}<option value="{{ val }}" {{ 'selected' if cur == val|string }}>{{ text }}</option>{% endfor %}
+              </select>
+            {% else %}
+              <div class="input-unit">
+                <input id="f-{{ f.name }}" type="number" name="{{ f.name }}" min="{{ f.min }}" max="{{ f.max }}" step="{{ 1 if f.kind == 'int' else 'any' }}" value="{{ form.get(f.name, f.default) }}" inputmode="decimal" required aria-describedby="h-{{ f.name }}">
+                <span>{{ f.unit }}</span>
+              </div>
+            {% endif %}
+            <span class="hint" id="h-{{ f.name }}">{{ f.help }}{% if f.kind in ('int', 'float') %} Range {{ f.min }} to {{ f.max }}.{% endif %}</span>
+            {% if f.source %}<span class="source">{{ f.source }}</span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+
+    <aside class="predict-side" aria-label="Live summary">
+      <div class="card summary">
+        <h2>Your figures at a glance</h2>
+        <p class="muted small" style="margin:.1rem 0 .8rem">Updates as you type. These are worked out from what you entered.</p>
+        <dl class="sum-list">
+          <div><dt>Assignments handed in</dt><dd id="s-complete">-</dd></div>
+          <div><dt>Handed in late</dt><dd id="s-late">-</dd></div>
+          <div><dt>Average marks overall</dt><dd id="s-cpd">-</dd></div>
+          <div><dt>Self-study per day</dt><dd id="s-recent">-</dd></div>
+        </dl>
+        <div class="sum-problems" id="s-problems" role="alert" hidden></div>
+        <button class="btn btn-block" type="submit" data-busy="Predicting&hellip;" {{ 'disabled' if not model_ready }}>{{ icon('activity') }}Predict outcome</button>
+        <p class="muted small" style="margin:.7rem 0 0">You get the outcome, the reasons behind it and a 14-day plan.</p>
+      </div>
+    </aside>
+  </div>
+</form>
+{% endblock %}

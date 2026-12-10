@@ -1,0 +1,29 @@
+{% extends "auth_base.html" %}
+{% from "_components.html" import csrf %}
+{% block title %}Sign in{% endblock %}
+{% block auth %}
+<h2>Sign in</h2>
+<p>Use the account your institution gave you.</p>
+<form method="post" data-lock>
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ next or '' }}">
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <input id="password" type="password" name="password" autocomplete="current-password" required>
+      <button type="button" class="eye" data-toggle-password aria-label="Show password">{{ icon('eye') }}</button>
+    </div>
+  </div>
+  <button class="btn btn-block" type="submit" data-busy="Signing in&hellip;">Sign in</button>
+</form>
+{% if open_registration %}
+<p class="alt">New student? <a href="{{ url_for('register') }}">Create an account</a></p>
+{% endif %}
+{% if show_default_hint %}
+<div class="hint-box">{{ icon('key') }}<div><b>First time here?</b> Sign in as <code>admin</code> with the password <code>Admin@123</code>. You will be asked to choose a new one straight away.</div></div>
+{% endif %}
+{% endblock %}

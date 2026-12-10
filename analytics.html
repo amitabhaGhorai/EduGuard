@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_components.html" import hbars %}
+{% block title %}Analytics{% endblock %}
+{% block crumb %}Analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Analytics</h1>
+    <p>What the training data looks like, and what EduGuard has predicted so far.</p>
+  </div>
+</div>
+
+{% if not metrics %}
+<div class="card"><div class="empty"><h3>Nothing to show yet</h3><p>Analytics come from the data the model was trained on. Train a model first.</p>{% if user.role == 'admin' %}<a class="btn" href="{{ url_for('model') }}">Open the Model page</a>{% endif %}</div></div>
+{% else %}
+<div class="cols-2">
+  <section class="card">
+    <div class="card-head"><div><h2>Academic outcomes in the training data</h2><p class="lead">{{ '{:,}'.format(metrics.n_students) }} students{{ ' (synthetic demo data)' if metrics.trained_on == 'demo' }}.</p></div></div>
+    {{ hbars(outcomes) }}
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Outcomes predicted in EduGuard</h2><p class="lead">{{ '{:,}'.format(made_total) }} prediction{{ '' if made_total == 1 else 's' }} so far.</p></div></div>
+    {% if made_total %}{{ hbars(made) }}{% else %}<p class="muted">Nothing predicted yet.</p>{% endif %}
+  </section>
+</div>
+
+<div class="cols-2">
+  <section class="card">
+    <div class="card-head"><div><h2>Students by subject area</h2><p class="lead">In the data the model was trained on.</p></div></div>
+    {% if subjects %}{{ hbars(subjects) }}{% else %}<p class="muted">No subject data.</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Qualification before the course</h2></div></div>
+    {% if education %}{{ hbars(education) }}{% else %}<p class="muted">No education data.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><div><h2>How well the model does for each outcome</h2><p class="lead">F1-score on the held-out test set. Higher is better; 100% is perfect.</p></div></div>
+  <div class="hbars">
+    {% for cls in metrics.classes %}
+    {% set val = metrics.test.f1_by_class[cls] * 100 %}
+    <div class="hbar"><span class="hb-l">{{ cls }}</span><div class="hb-t"><i style="width: {{ val|round(1) }}%"></i></div><span class="hb-v">{{ '%.1f'|format(val) }}%</span></div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

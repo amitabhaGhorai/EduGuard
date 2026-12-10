@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_components.html" import csrf, risk_badge, outcome %}
+{% block title %}Batch prediction{% endblock %}
+{% block crumb %}Batch prediction{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Batch prediction</h1>
+    <p>Score a whole class at once. Upload a CSV with one student per row. Every result is saved to the history.</p>
+  </div>
+  <div class="actions"><a class="btn btn-secondary" href="{{ url_for('batch_template') }}">{{ icon('download') }}Download CSV template</a></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="card" data-lock>
+  {{ csrf() }}
+  <label class="dropzone" for="file">
+    {{ icon('upload', 30) }}
+    <b data-filename>Choose a CSV file or drop it here</b>
+    <span>Up to 5,000 rows and 10 MB</span>
+    <input id="file" type="file" name="file" accept=".csv,text/csv" required>
+  </label>
+  <div style="margin-top: 1rem"><button class="btn" type="submit" data-busy="Predicting&hellip;">Upload and predict</button></div>
+  <details style="margin-top: 1rem">
+    <summary>Columns the file needs</summary>
+    <p class="small" style="margin-top:.6rem"><code>{{ columns|join(', ') }}</code></p>
+    <p class="muted small">Optional: a <code>student_id</code> or <code>name</code> column labels each row. Education is coded 0 to 4 and age band 0 to 2. The template above shows a correct file.</p>
+  </details>
+</form>
+
+{% if summary %}
+<section class="card">
+  <div class="card-head">
+    <div><h2>{{ summary.n }} students predicted</h2><p class="lead">Most at-risk first{% if summary.n > 100 %}. Showing 100 of {{ summary.n }}; download the results for everyone{% endif %}.</p></div>
+    <a class="btn" href="{{ url_for('batch_download', batch_id=summary.batch_id) }}">{{ icon('download') }}Download results CSV</a>
+  </div>
+  <div class="kpis" style="margin-bottom:1rem">
+    <div class="kpi bad"><span>High risk</span><b class="num">{{ summary.risks.get('High', 0) }}</b></div>
+    <div class="kpi"><span>Medium risk</span><b class="num">{{ summary.risks.get('Medium', 0) }}</b></div>
+    <div class="kpi ok"><span>Low risk</span><b class="num">{{ summary.risks.get('Low', 0) }}</b></div>
+    <div class="kpi"><span>Predicted to fail or withdraw</span><b class="num">{{ summary.counts.get('Fail', 0) + summary.counts.get('Withdrawn', 0) }}</b></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Student</th><th>Predicted</th><th class="r">Chance of success</th><th>Risk</th></tr></thead>
+      <tbody>
+      {% for r in summary.rows %}
+        <tr>
+          <td><a class="row-link" href="{{ url_for('result', pid=r.id) }}">{{ r.label }}</a></td>
+          <td>{{ outcome(r.predicted) }}</td>
+          <td class="r num">{{ r.success|round|int }}%</td>
+          <td>{{ risk_badge(r.risk) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% macro risk_badge(risk) -%}
+<span class="badge badge-{{ risk|lower }}">{{ risk }} risk</span>
+{%- endmacro %}
+
+{% macro outcome(name) -%}
+<span class="outcome outcome-{{ name|lower }}"><i></i>{{ name }}</span>
+{%- endmacro %}
+
+{% macro hbars(items, fmt='{:,}', tone='') -%}
+{% set top = (items|map(attribute='value')|max) if items else 1 %}
+<div class="hbars">
+  {% for it in items %}
+  <div class="hbar">
+    <span class="hb-l" title="{{ it.label }}">{{ it.label }}</span>
+    <div class="hb-t"><i style="width: {{ (100 * it.value / (top or 1))|round(1) }}%"></i></div>
+    <span class="hb-v">{{ fmt.format(it.value) }}</span>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro pager(endpoint, args, page, pages) -%}
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a class="btn btn-secondary btn-sm" href="{{ url_for(endpoint, page=page - 1, **args) }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn-secondary btn-sm" href="{{ url_for(endpoint, page=page + 1, **args) }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flashes" role="status">
+  {% for cat, msg in messages %}
+  {% set kind = cat if cat in ('success', 'error', 'warning', 'info') else 'info' %}
+  <div class="flash flash-{{ kind }}">{{ icon({'success': 'check', 'error': 'alert', 'warning': 'alert', 'info': 'info'}[kind]) }}<div>{{ msg }}</div></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+{%- endmacro %}

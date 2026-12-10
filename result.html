@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_components.html" import risk_badge, outcome %}
+{% block title %}{{ v.label }}{% endblock %}
+{% block crumb %}Result #{{ v.id }}{% endblock %}
+{% block content %}
+{% set hurts = v.factors|selectattr('direction', 'equalto', 'hurts')|list %}
+{% set helps = v.factors|selectattr('direction', 'equalto', 'helps')|list %}
+
+{% if v.stale %}
+<div class="notice">{{ icon('info') }}<div>This prediction was made with an earlier model. The explanation and plan below use the current model.</div></div>
+{% endif %}
+
+<section class="result-hero risk-{{ v.risk|lower }}">
+  <div class="ring">
+    <svg width="148" height="148" viewBox="0 0 148 148" role="img" aria-label="{{ v.success_pct|round|int }} percent chance of Pass or Distinction">
+      <circle class="ring-bg" cx="74" cy="74" r="62" fill="none" stroke-width="12"/>
+      <circle class="ring-fg" cx="74" cy="74" r="62" fill="none" stroke-width="12" stroke-dasharray="{{ (v.success_pct * 3.8956)|round(1) }} 400"/>
+    </svg>
+    <div class="ring-num"><b class="num">{{ v.success_pct|round|int }}%</b><span>chance of Pass or Distinction</span></div>
+  </div>
+  <div class="result-main">
+    <h1>{{ v.label }}</h1>
+    <div class="meta">{{ v.created_at|nicedate }}{% if user.role != 'student' %} &middot; requested by {{ v.requested_by }}{% endif %}</div>
+    <div class="result-line"><span class="big">{{ outcome(v.predicted) }}</span>{{ risk_badge(v.risk) }}</div>
+    <p class="why">
+      {% if hurts %}Biggest drag on this result: <b>{{ hurts[0].label|lower }}</b>.{% elif helps %}Biggest strength: <b>{{ helps[0].label|lower }}</b>.{% endif %}
+      {% if v.risk == 'High' %} Early support now can still change the outcome.{% endif %}
+    </p>
+  </div>
+  <div class="result-actions no-print">
+    <a class="btn" href="{{ url_for('report', pid=v.id) }}" target="_blank" rel="noopener">{{ icon('file') }}PDF report</a>
+    <button class="btn btn-secondary" type="button" data-print>{{ icon('print') }}Print</button>
+    <a class="btn btn-secondary" href="{{ url_for('predict') }}">{{ icon('plus') }}New prediction</a>
+  </div>
+</section>
+
+<section class="glance" aria-label="Key figures">
+  {% for t in v.glance %}<div><span>{{ t.label }}</span><b class="num">{{ t.value }}</b><small>{{ t.note }}</small></div>{% endfor %}
+</section>
+
+<div class="cols-2">
+  <div>
+  <section class="card">
+    <div class="card-head"><div><h2>Outcome probabilities</h2><p class="lead">How likely each outcome is, according to the {{ v.model_name }} model.</p></div></div>
+    {% for name, p in v.probs %}
+    <div class="prob">
+      <span>{{ outcome(name) }}</span>
+      <div class="track"><i style="width: {{ '%.1f'|format(p * 100) }}%"></i></div>
+      <span class="v num">{{ '%.1f'|format(p * 100) }}%</span>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Data used for this prediction</h2></div>
+    {% for grp in v.input_groups %}
+    <div class="input-group">
+      <h3>{{ icon(grp.icon) }}{{ grp.name }}</h3>
+      <table class="data kv"><tbody>
+        {% for label, val, src in grp.rows %}<tr><td>{{ label }}</td><td class="num">{{ val }}</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    {% endfor %}
+    <p class="muted small" style="margin:.8rem 0 0">{% if v.trained_on == 'demo' %}Trained on synthetic demo data. {% endif %}Predictions are estimates and can be wrong. Use them to start a conversation, not to make a decision on their own.</p>
+  </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><div><h2>What drives this prediction</h2><p class="lead">Compared with a typical student. {{ v.method }}.</p></div></div>
+    {% for f in v.factors %}
+    <div class="factor {{ f.direction }}">
+      <div class="top"><span>{{ f.label }}</span><span class="num">{{ '%.1f'|format(f.value) }} <small>(typical {{ '%.1f'|format(f.typical) }})</small></span></div>
+      <div class="track"><i style="width: {{ [f.share|abs, 100]|min }}%"></i></div>
+      <div class="cap"><b>{{ 'Raises' if f.direction == 'helps' else 'Lowers' }} the chance of success</b>, {{ '%.0f'|format(f.share|abs) }}% of the total influence</div>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Your 14-day plan</h2>
+      <p class="lead">{% if v.issues %}Built around: {{ v.issues|map('replace', '_', ' ')|join(', ') }}. Tick tasks off as you go; ticks stay in this browser.{% else %}No major warning signs, so this plan is about keeping momentum. Tick tasks off as you go.{% endif %}</p>
+    </div>
+  </div>
+  <div id="roadmap" data-id="{{ v.id }}">
+    <div class="road-progress"><div class="track"><i id="road-fill" style="width:0"></i></div><span class="small muted" id="road-label"></span></div>
+    <ol class="timeline">
+      {% for d in v.roadmap %}
+        {% if loop.first or loop.previtem.phase != d.phase %}<li class="tl-phase">{{ d.phase }}</li>{% endif %}
+        <li class="tl-day">
+          <div class="tl-dot">{{ d.day }}<small>day</small></div>
+          <div class="tl-tasks">
+            {% for t in d.tasks %}<label class="task"><input type="checkbox" value="d{{ d.day }}-{{ loop.index }}"><span>{{ t }}</span></label>{% endfor %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endblock %}
