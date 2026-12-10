@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: eduguard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-render.txt && python train.py --demo
+    startCommand: gunicorn app:app --workers 1 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: EDUGUARD_SECRET
+        generateValue: true
+      - key: HOST
+        value: 0.0.0.0
